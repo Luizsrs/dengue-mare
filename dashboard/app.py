@@ -1,7 +1,6 @@
 import json
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
@@ -36,11 +35,11 @@ else:
 # --- Tendência (probabilidade calibrada de alta >=20% em 4 semanas) ---
 p4 = float(fc.loc[fc["horizon"] == 4, "p_alta"].iloc[0])
 if p4 < 0.25:
-    tend, tcor = "Alta pouco provável", "#2D8653"
+    tend, tcor, tend_txt = "Alta pouco provável", "#2D8653", "pouco provável"
 elif p4 < 0.5:
-    tend, tcor = "Alta possível", "#C17E1A"
+    tend, tcor, tend_txt = "Alta possível", "#C17E1A", "possível"
 else:
-    tend, tcor = "Alta provável", "#B83232"
+    tend, tcor, tend_txt = "Alta provável", "#B83232", "provável"
 
 st.title("🦟 Monitoramento de dengue — Rio de Janeiro")
 se_ult = int(hist.sort_values("data_iniSE")["SE"].iloc[-1])
@@ -48,6 +47,14 @@ data_ult = pd.to_datetime(meta["semana_inicio"]).strftime("%d/%m/%Y")
 st.caption(f"Última semana disponível: SE {se_ult % 100}/{se_ult // 100} "
            f"(iniciada em {data_ult}) · Fonte: InfoDengue (casos estimados) · "
            "Contexto: NOAA (El Niño)")
+
+atual_fmt = f"{atual:,}".replace(",", ".")
+st.markdown(
+    f"**Resumo:** o nível de casos está **{nivel.lower()}** "
+    f"({atual_fmt} casos estimados na última semana) e um aumento nas próximas "
+    f"4 semanas é **{tend_txt}**. O período de verão costuma trazer mais casos "
+    "de dengue no Rio, então essa tendência é esperada para a época."
+)
 
 c1, c2, c3 = st.columns(3)
 c1.markdown(f"<div style='border-left:5px solid {cor};padding:.5rem 1rem'>"
@@ -57,20 +64,21 @@ c1.markdown(f"<div style='border-left:5px solid {cor};padding:.5rem 1rem'>"
 c2.markdown(f"<div style='border-left:5px solid {tcor};padding:.5rem 1rem'>"
             f"<div style='color:#666'>Tendência (4 semanas)</div>"
             f"<div style='font-size:1.6rem;font-weight:600;color:{tcor}'>{tend}</div>"
-            f"<div style='color:#666'>~{p4*100:.0f}% de chance de aumento ≥ 20%</div></div>",
+            f"<div style='color:#666'>~{p4*100:.0f}% de chance de aumento ≥ 20% "
+            f"em relação à semana atual</div></div>",
             unsafe_allow_html=True)
-c3.metric(f"Casos estimados (SE {se_ult % 100})", f"{atual:,}".replace(",", "."))
+c3.metric(f"Casos estimados (SE {se_ult % 100})", atual_fmt)
 
 st.markdown("---")
 
 # --- Gráfico principal: últimas 52 semanas + previsão ---
 st.subheader("Últimas semanas e previsão")
 ult = hist.sort_values("data_iniSE").tail(52)
-datas = list(pd.to_datetime(fc["semana_alvo"]))
-med = fc["casos_mediana"].tolist()
-curto = fc["horizon"] <= 4   # faixa só até 4 semanas
-sobe = np.where(curto, fc["casos_p90"] - fc["casos_mediana"], 0).tolist()
-desce = np.where(curto, fc["casos_mediana"] - fc["casos_p10"], 0).tolist()
+fcp = fc[fc["horizon"] <= 4]
+datas = list(pd.to_datetime(fcp["semana_alvo"]))
+med = fcp["casos_mediana"].tolist()
+sobe = (fcp["casos_p90"] - fcp["casos_mediana"]).tolist()
+desce = (fcp["casos_mediana"] - fcp["casos_p10"]).tolist()
 
 fig = go.Figure()
 fig.add_trace(go.Scatter(x=ult["data_iniSE"], y=ult["casos_est"], mode="lines",
@@ -91,8 +99,9 @@ fig.update_layout(height=380, hovermode="x unified", yaxis_title="Casos por sema
                   margin=dict(l=40, r=20, t=20, b=40),
                   legend=dict(orientation="h", y=1.08))
 st.plotly_chart(fig, width="stretch")
-st.caption("Barras = faixa de 10% a 90%, mostrada só até 4 semanas (em 8 semanas "
-           "a faixa ainda é instável). Faixa indicativa, ainda não validada.")
+st.caption("Barras = faixa de 10% a 90%. A previsão é mostrada só até 4 semanas: "
+           "horizontes maiores ainda são pouco confiáveis. Faixa indicativa, "
+           "ainda não validada.")
 
 # --- Esta temporada vs. anos anteriores ---
 st.subheader("Esta temporada comparada a outros anos")
@@ -116,7 +125,7 @@ fig3 = go.Figure(go.Scatter(x=r["date"], y=r["roni"], mode="lines+markers",
                             line=dict(color="#1f77b4")))
 fig3.add_hline(y=0.5, line_dash="dash", line_color="gray",
                annotation_text="limiar de El Niño (+0,5)",
-               annotation_position="bottom right")
+               annotation_position="bottom left")
 fig3.update_layout(height=300, yaxis_title="RONI (°C)", margin=dict(l=40, r=20, t=20, b=40))
 st.plotly_chart(fig3, width="stretch")
 ultimo = roni.iloc[-1]
@@ -134,3 +143,11 @@ with st.expander("Como ler este painel e limitações"):
         "- **Dados recentes são revisados:** as últimas semanas ainda são completadas pelo InfoDengue.\n"
         "- **Escala:** município do Rio de Janeiro, não o Complexo da Maré especificamente."
     )
+
+st.markdown("---")
+st.caption(
+    f"Dados processados em {meta.get('gerado_em', '—')}. Protótipo de monitoramento "
+    "para fins de pesquisa: **não substitui os boletins e alertas oficiais** da "
+    "vigilância em saúde. Casos estimados: InfoDengue (Fiocruz/FGV). "
+    "Índice de El Niño: NOAA/CPC."
+)

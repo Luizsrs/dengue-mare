@@ -64,6 +64,7 @@ def main() -> None:
 
     payload = dict(
         semana_inicio=date_now.date().isoformat(),
+        gerado_em=pd.Timestamp.today().strftime("%d/%m/%Y"),
         casos_estimados_semana_atual=int(round(casos_now)),
         previsoes=rows,
     )
