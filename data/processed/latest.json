@@ -1,0 +1,42 @@
+{
+  "semana_inicio": "2026-12-06",
+  "casos_estimados_semana_atual": 493,
+  "previsoes": [
+    {
+      "horizon": 1,
+      "semana_alvo": "2026-12-13",
+      "p_alta_bruta": 0.23,
+      "p_alta": 0.24,
+      "casos_p10": 405,
+      "casos_mediana": 475,
+      "casos_p90": 653
+    },
+    {
+      "horizon": 2,
+      "semana_alvo": "2026-12-20",
+      "p_alta_bruta": 0.14,
+      "p_alta": 0.19,
+      "casos_p10": 370,
+      "casos_mediana": 508,
+      "casos_p90": 711
+    },
+    {
+      "horizon": 4,
+      "semana_alvo": "2027-01-03",
+      "p_alta_bruta": 0.71,
+      "p_alta": 0.58,
+      "casos_p10": 358,
+      "casos_mediana": 624,
+      "casos_p90": 882
+    },
+    {
+      "horizon": 8,
+      "semana_alvo": "2027-01-31",
+      "p_alta_bruta": 0.9,
+      "p_alta": 0.76,
+      "casos_p10": 348,
+      "casos_mediana": 1092,
+      "casos_p90": 1179
+    }
+  ]
+}
