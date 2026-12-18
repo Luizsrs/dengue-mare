@@ -1,0 +1,56 @@
+name: Atualização semanal — dengue
+
+# Toda segunda-feira às 08:00 (Brasília) = 11:00 UTC
+on:
+  schedule:
+    - cron: "0 11 * * 1"
+  workflow_dispatch:   # permite rodar manualmente pelo GitHub
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Instalar dependências
+        run: |
+          pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Baixar casos (InfoDengue)
+        run: python -m src.ingestion.infodengue
+
+      - name: Baixar RONI (NOAA)
+        run: python -m src.ingestion.enso
+
+      - name: Montar features
+        run: python -m src.features.builder
+
+      - name: Backtest de probabilidade (calibração)
+        run: python -m src.model.backtest_prob
+
+      - name: Gerar previsão
+        run: python -m src.model.forecast
+
+      - name: Exportar dados do painel
+        run: python -m src.export_painel
+
+      - name: Commit dos resultados
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/processed/forecasts.parquet data/processed/latest.json \
+                  data/processed/historico.parquet data/processed/roni.parquet
+          git diff --staged --quiet || git commit -m "chore: atualização semanal $(date +%Y-%m-%d)"
+          git push

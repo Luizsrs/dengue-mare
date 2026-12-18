@@ -8,7 +8,7 @@ import streamlit as st
 st.set_page_config(page_title="Dengue — monitoramento", page_icon="🦟", layout="wide")
 
 
-@st.cache_data
+@st.cache_data(ttl=3600)
 def load():
     hist = pd.read_parquet("data/processed/historico.parquet")
     fc = pd.read_parquet("data/processed/forecasts.parquet")
